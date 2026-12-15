@@ -8,7 +8,7 @@ const MAX_FILE_BYTES = 15_000_000;
 const TYPES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'application/pdf': 'pdf' };
 const recentStarts = new Map<string, { count: number; until: number }>();
 type Ticket = { id: string; size: number; type: string; expires: number };
-type Config = { token?: string; deliveryReady: boolean };
+type Config = { reserve?: (kind: 'start' | 'part' | 'finish') => Promise<boolean>; token?: string; deliveryReady: boolean };
 
 const reply = (status: number, body: Record<string, unknown>) => Response.json(body, {
   status, headers: { 'Cache-Control': 'no-store' },
@@ -54,6 +54,7 @@ export async function handleCommitteeUpload(request: Request, config: Config, ad
       const entry = recentStarts.get(address);
       if ((entry && entry.count >= 5) || (!entry && recentStarts.size >= 1000)) return reply(429, { message: 'Please wait before starting another upload.' });
       recentStarts.set(address, { count: (entry?.count ?? 0) + 1, until: entry?.until ?? now + 10 * 60_000 });
+      if (config.reserve && !(await config.reserve("start"))) return reply(503, { message: "Uploads are temporarily unavailable. Please try again later." });
       const ticket: Ticket = { id: randomUUID(), size: input.size, type: input.type, expires: now + 30 * 60_000 };
       const payload = Buffer.from(JSON.stringify(ticket)).toString('base64url');
       return reply(200, { ticket: `${payload}.${sign(payload, token).toString('base64url')}`, chunkBytes: CHUNK_BYTES });
@@ -77,10 +78,12 @@ export async function handleCommitteeUpload(request: Request, config: Config, ad
       const bytes = await readLimitedBody(request, CHUNK_BYTES);
       if (bytes.length !== partSize(index)) return reply(400, { message: 'Your upload was incomplete. Please retry.' });
       if (index === 0 && committeeFileType(bytes)?.mime !== ticket.type) return reply(400, { message: 'Please upload a valid PNG, JPG, WebP or PDF.' });
+      if (config.reserve && !(await config.reserve("part"))) return reply(503, { message: "Uploads are temporarily unavailable. Please try again later." });
       await put(partPath(index), bytes, { access: 'private', token, contentType: 'application/octet-stream', addRandomSuffix: false, allowOverwrite: true, abortSignal: AbortSignal.timeout(20_000) });
       return reply(200, { uploaded: index });
     }
     // A lost final response can be retried without creating another file.
+    if (config.reserve && !(await config.reserve("finish"))) return reply(503, { message: "Uploads are temporarily unavailable. Please try again later." });
     const existing = await get(pathname, { access: 'private', token, useCache: false, abortSignal: AbortSignal.timeout(20_000) });
     if (existing?.statusCode === 200) {
       await existing.stream.cancel();

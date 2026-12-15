@@ -4,7 +4,7 @@ import { del, get } from '@vercel/blob';
 import { applicationsClosed } from './applicationWindow';
 import { committeeFileType, readLimitedBody } from './committeeFile';
 
-type DeliveryConfig = { apiKey?: string; fromEmail?: string };
+type DeliveryConfig = { reserve?: () => Promise<boolean>; apiKey?: string; fromEmail?: string };
 type Upload = { filename: string; content: string };
 
 const recentAttempts = new Map<string, { count: number; until: number }>();
@@ -100,6 +100,9 @@ export async function handleCommitteeApplication(request: Request, config: Deliv
   });
   let delivered = false;
   try {
+    if (config.reserve && !(await config.reserve())) {
+      return reply(503, "Applications are temporarily unavailable. Please try again later.");
+    }
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': `neurotech-committee/${createHash('sha256').update(emailBody).digest('hex')}` },
