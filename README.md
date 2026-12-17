@@ -1,12 +1,10 @@
-# Surrey Neurotech Society
+# ![Surrey Neurotech — University of Surrey · Neurotech Society](.github/readme-cover.svg)
 
-The public website and committee applications service for Surrey Neurotech Society.
+[Visit the society website](https://surreyneurotechsociety.org) · [Browse the site source](apps/neurotech) · [Committee applications](apps/neurotech-applications)
 
-- Website: [surreyneurotechsociety.org](https://surreyneurotechsociety.org)
-- Committee applications: the separate `surrey-neurotech-applications` Vercel project
-- GitHub: [joshuasknott/surreyneurotech](https://github.com/joshuasknott/surreyneurotech)
+The two Astro apps share society data through Convex. The committee application service runs as a separate Vercel project with its own email and file storage integrations.
 
-The website is an Astro server-rendered application. It uses the existing shared Convex service for published society data and the shared Surrey society packages in this repository. The applications service is an independent Astro application with its own Resend and Vercel Blob integrations.
+[Repository layout](#repository-layout) · [Local development](#local-development) · [Checks](#checks) · [Deployment](#deployment)
 
 ## Repository layout
 
