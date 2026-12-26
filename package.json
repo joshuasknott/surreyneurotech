@@ -29,13 +29,12 @@
   },
   "overrides": {
     "esbuild": "0.28.1",
-    "ws": "8.21.0",
     "astro": {
       "esbuild": "0.28.1"
     }
   },
   "dependencies": {
-    "convex": "^1.37.0"
+    "convex": "^1.51.2"
   },
   "devDependencies": {
     "@edge-runtime/vm": "^5.0.0",
