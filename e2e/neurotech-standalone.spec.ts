@@ -101,8 +101,12 @@ test.describe('standalone Neurotech committee applications', () => {
     }
   });
 
-  test('keeps answers when the application request fails', async ({ page }) => {
-    await page.route('**/api/committee-applications', route => mockApplication(route, 502));
+  test('keeps answers after a failed application and resends them on manual retry', async ({ page }) => {
+    const submissions: string[] = [];
+    await page.route('**/api/committee-applications', route => {
+      submissions.push(route.request().postData() ?? '');
+      return mockApplication(route, submissions.length === 1 ? 502 : 200);
+    });
     await page.goto('/workshops-projects', { waitUntil: 'domcontentloaded' });
     const experience = 'I have helped organise a practical student workshop.';
     await fillCommonFields(page, {
@@ -115,5 +119,13 @@ test.describe('standalone Neurotech committee applications', () => {
     await expect(page.locator('#committee-application-form')).toBeVisible();
     await expect(page.getByLabel('Relevant experience')).toHaveValue(experience);
     await expect(page.getByLabel('What would participants explore or make?')).toHaveValue('A small EEG signal visualiser.');
+    expect(submissions).toHaveLength(1);
+
+    await page.getByRole('button', { name: /Send application/ }).click();
+    await expect(page.locator('#committee-form-success')).toBeVisible();
+    await expect(page.locator('#committee-application-form')).toBeHidden();
+    expect(submissions).toHaveLength(2);
+    expect(submissions[1]).toContain(experience);
+    expect(submissions[1]).toContain('A small EEG signal visualiser.');
   });
 });
