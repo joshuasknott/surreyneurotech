@@ -29,17 +29,12 @@
   },
   "overrides": {
     "esbuild": "0.28.1",
-    "ws": "8.21.0",
     "astro": {
-      "esbuild": "0.28.1"
-    },
-    "vite": {
-      ".": "^7.3.2",
       "esbuild": "0.28.1"
     }
   },
   "dependencies": {
-    "convex": "^1.37.0"
+    "convex": "^1.51.2"
   },
   "devDependencies": {
     "@edge-runtime/vm": "^5.0.0",
@@ -47,6 +42,7 @@
     "convex-test": "^0.0.54",
     "sharp": "^0.35.3",
     "typescript": "^5.9.3",
+    "vite": "^8.4.6",
     "vitest": "^4.1.10"
   }
 }
